@@ -367,3 +367,8 @@ h1:focus {
 .input-container-md {
     width: 220px;
 }
+
+.input-container-lg {
+    width: 300px;
+}
+

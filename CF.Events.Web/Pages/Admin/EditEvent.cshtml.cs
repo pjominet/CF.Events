@@ -35,6 +35,7 @@ public class EditEventModel(
                 .Include(e => e.BookingLinks)
                 .Include(e => e.EventFaq)
                 .Include(e => e.EventSchedule)
+                .Include(e => e.AdditionalCosts)
                 .FirstOrDefaultAsync(e => e.Id == id.Value);
 
             if (@event is null)
@@ -57,6 +58,7 @@ public class EditEventModel(
                 SaveDateEmailTemplateId = @event.SaveDateTemplateId,
                 InvitationEmailTemplateId = @event.InvitationTemplateId,
                 MaxParticipantsPerRsvp = @event.MaxParticipantsPerRsvp,
+                PricePerHead = @event.PricePerHead,
                 SendWithLink = @event.EmailWithLink,
                 DonationTypes = GetDonationTypes(@event),
                 DonationIban = @event.DonationIban,
@@ -89,6 +91,15 @@ public class EditEventModel(
                             EndTime = s.EndTime,
                             Label = s.Label
                         })
+                ],
+                AdditionalCosts =
+                [
+                    .. @event.AdditionalCosts.OrderBy(cost => cost.SortOrder)
+                        .Select(cost => new AdditionalCostInputModel
+                        {
+                            Label = cost.Label,
+                            Amount = cost.Amount
+                        })
                 ]
             };
 
@@ -101,6 +112,7 @@ public class EditEventModel(
                 StartDate = DateTime.Today.AddDays(1),
                 EndDate = DateTime.Today.AddDays(1),
                 DonationTypes = [],
+                AdditionalCosts = [],
                 UploadSessionId = Guid.NewGuid().ToString(),
                 TemplateOptions = await GetEmailTemplateOptions([Event.SaveDateEmailTemplateId, Event.InvitationEmailTemplateId])
             };
@@ -111,12 +123,38 @@ public class EditEventModel(
 
     public async Task<IActionResult> OnPostAsync()
     {
+        var pricingBindingErrors = ModelState
+            .Where(entry => entry.Value?.Errors.Count > 0 &&
+                            (entry.Key.Equals("Event.PricePerHead", StringComparison.OrdinalIgnoreCase) ||
+                             entry.Key.StartsWith("Event.AdditionalCosts[", StringComparison.OrdinalIgnoreCase)))
+            .SelectMany(entry => entry.Value!.Errors.Select(error => (
+                entry.Key,
+                entry.Value.AttemptedValue,
+                ErrorMessage: string.IsNullOrWhiteSpace(error.ErrorMessage) ? "Enter a valid amount." : error.ErrorMessage)))
+            .ToList();
+
         // Pre-filter FAQ and Schedule steps to ignore empty ones to avoid model state tripping over invalid entries
         Event.FaqItems = [.. Event.FaqItems.Where(f => f.Question.HasValue() || f.Answer.HasValue())];
         Event.ScheduleSteps = [.. Event.ScheduleSteps.Where(s => s.Label.HasValue() && s.Day <= Event.MaxEventDays())];
 
         ModelState.Clear();
         TryValidateModel(Event, nameof(EventModel));
+
+        foreach (var (key, attemptedValue, errorMessage) in pricingBindingErrors)
+        {
+            ModelState.SetModelValue(key, attemptedValue ?? string.Empty, attemptedValue);
+            ModelState.AddModelError(key, errorMessage);
+        }
+
+        if (decimal.Round(Event.PricePerHead, 2) != Event.PricePerHead)
+            ModelState.AddModelError("Event.PricePerHead", "Use no more than 2 decimal places.");
+
+        for (var i = 0; i < Event.AdditionalCosts.Count; i++)
+        {
+            var amount = Event.AdditionalCosts[i].Amount;
+            if (amount.HasValue && decimal.Round(amount.Value, 2) != amount.Value)
+                ModelState.AddModelError($"Event.AdditionalCosts[{i}].Amount", "Use no more than 2 decimal places.");
+        }
 
         if (Event.EndDate < Event.StartDate)
             ModelState.AddModelError("Event.EndDate", "End Date cannot be earlier than Start Date");
@@ -151,6 +189,7 @@ public class EditEventModel(
                 .Include(e => e.BookingLinks)
                 .Include(e => e.EventFaq)
                 .Include(e => e.EventSchedule)
+                .Include(e => e.AdditionalCosts)
                 .FirstOrDefaultAsync(e => e.Id == Event.Id);
 
             if (@event is null)
@@ -172,6 +211,7 @@ public class EditEventModel(
         @event.InvitationTemplateId = Event.InvitationEmailTemplateId;
         @event.EmailWithLink = Event.SendWithLink;
         @event.MaxParticipantsPerRsvp = Event.MaxParticipantsPerRsvp;
+        @event.PricePerHead = Event.PricePerHead;
         @event.IsFinalised = Event.IsFinalised;
         @event.RsvpDeadline = Event.RsvpDeadline;
 
@@ -217,6 +257,14 @@ public class EditEventModel(
         foreach (var step in Event.ScheduleSteps)
         {
             @event.EventSchedule.Add(new EventScheduleStep { Day = step.Day, StartTime = step.StartTime, EndTime = step.EndTime, Label = step.Label });
+        }
+
+        // Additional costs
+        @event.AdditionalCosts.Clear();
+        for (var i = 0; i < Event.AdditionalCosts.Count; i++)
+        {
+            var cost = Event.AdditionalCosts[i];
+            @event.AdditionalCosts.Add(new EventAdditionalCost { Label = cost.Label!, Amount = cost.Amount!.Value, SortOrder = i });
         }
 
         await db.SaveChangesAsync();
@@ -313,6 +361,10 @@ public class EditEventModel(
         public string? InvitationEmailTemplateId { get; set; }
         public List<SelectListItem> TemplateOptions { get; set; } = [];
         public int MaxParticipantsPerRsvp { get; set; } = 4;
+
+        [Range(typeof(decimal), "0", "100000.00")]
+        public decimal PricePerHead { get; set; }
+
         public List<DonationType> DonationTypes { get; set; } = [];
         public string? DonationIban { get; set; }
         public string? AccountOwner { get; set; }
@@ -325,6 +377,7 @@ public class EditEventModel(
 
         public List<FaqInputModel> FaqItems { get; set; } = [];
         public List<ScheduleInputModel> ScheduleSteps { get; set; } = [];
+        public List<AdditionalCostInputModel> AdditionalCosts { get; set; } = [];
 
         public int MaxEventDays() => (EndDate - StartDate).Days + 1;
     }
@@ -342,6 +395,12 @@ public class EditEventModel(
         public TimeOnly StartTime { get; set; }
         public TimeOnly? EndTime { get; set; }
         public string Label { get; set; } = null!;
+    }
+
+    public class AdditionalCostInputModel
+    {
+        [Required, StringLength(100)] public string? Label { get; set; }
+        [Required, Range(typeof(decimal), "0", "9999999999999999.99")] public decimal? Amount { get; set; }
     }
 
     public enum DonationType

@@ -17,6 +17,7 @@ public class EventsDbContext(DbContextOptions<EventsDbContext> options) : Identi
     public DbSet<GuestGroup> GuestGroups => Set<GuestGroup>();
     public DbSet<EventFaqItem> EventFaq => Set<EventFaqItem>();
     public DbSet<EventScheduleStep> EventSchedule => Set<EventScheduleStep>();
+    public DbSet<EventAdditionalCost> EventAdditionalCosts => Set<EventAdditionalCost>();
     public DbSet<EventImage> EventImages => Set<EventImage>();
     public DbSet<LoginAudit> LoginAudits => Set<LoginAudit>();
     public DbSet<Feedback> Feedbacks => Set<Feedback>();
@@ -68,6 +69,19 @@ public class EventsDbContext(DbContextOptions<EventsDbContext> options) : Identi
         builder.Entity<Event>(e =>
         {
             e.Property(r => r.AccommodationCodes).HasMaxLength(1000);
+            e.Property(r => r.PricePerHead).HasPrecision(8, 2);
+
+            e.HasMany(r => r.AdditionalCosts)
+                .WithOne(r => r.Event)
+                .HasForeignKey(r => r.EventId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .IsRequired();
+        });
+
+        builder.Entity<EventAdditionalCost>(e =>
+        {
+            e.Property(r => r.Label).IsRequired().HasMaxLength(100);
+            e.Property(r => r.Amount).HasPrecision(8, 2);
         });
 
         builder.Entity<EventFaqItem>(e =>

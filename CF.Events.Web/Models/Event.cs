@@ -48,6 +48,7 @@ public class Event
 
     public DateOnly? RsvpDeadline { get; set; }
     public int MaxParticipantsPerRsvp { get; set; } = 4;
+    public decimal PricePerHead { get; set; } = 0m;
 
     [StringLength(255)]
     public string? InvitationTemplateId { get; set; }
@@ -62,6 +63,7 @@ public class Event
     public List<BookingLink> BookingLinks { get; set; } = [];
     public List<EventFaqItem> EventFaq { get; set; } = [];
     public List<EventScheduleStep> EventSchedule { get; set; } = [];
+    public List<EventAdditionalCost> AdditionalCosts { get; set; } = [];
     public List<EventImage> EventImages { get; set; } = [];
     public List<AuthCode> InviteCodes { get; set; } = [];
 

@@ -7,6 +7,7 @@ namespace CF.Smtp2Go.Net;
 
 public interface ISmtp2GoClient
 {
+    bool HasApiKey();
     Task<Smtp2GoApiResponse> SendTemplatedEmailAsync(Smtp2GoEmailRequest request, CancellationToken ctx = default);
     Task<Smtp2GoApiResponse> SendBulkTemplatedEmailsAsync(Smtp2GoBulkEmailRequest request, CancellationToken ctx = default);
     Task<Smtp2GoApiResponse> SearchActivityAsync(Smtp2GoActivitySearchRequest request, CancellationToken ctx = default);
@@ -15,6 +16,8 @@ public interface ISmtp2GoClient
 
 public sealed class Smtp2GoClient(HttpClient httpClient) : ISmtp2GoClient
 {
+    public bool HasApiKey() => httpClient.DefaultRequestHeaders.TryGetValues("X-Smtp2go-Api-Key", out _);
+
     public async Task<Smtp2GoApiResponse> SendTemplatedEmailAsync(Smtp2GoEmailRequest request, CancellationToken ctx = default)
     {
         var response = await httpClient.PostAsJsonAsync("email/send", request, ctx);

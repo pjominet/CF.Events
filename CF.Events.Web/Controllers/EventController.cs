@@ -72,6 +72,28 @@ public class EventController(
         return PhysicalFile(requested, contentType);
     }
 
+    [HttpGet("{eventId:int}/invitee-statistics")]
+    [Authorize(Roles = CF.Events.Web.Infrastructure.Constants.Roles.Admin)]
+    public async Task<IActionResult> GetInviteeStatistics([FromRoute] int eventId)
+    {
+        var @event = await db.Events
+            .Include(e => e.AdditionalCosts)
+            .FirstOrDefaultAsync(e => e.Id == eventId);
+
+        if (@event is null)
+            return NotFound();
+
+        var invitees = await db.EventUsers
+            .Where(eu => eu.EventId == eventId)
+            .Include(eu => eu.User)
+            .ThenInclude(user => user.GuestGroup)
+            .Include(eu => eu.Rsvp)
+            .ThenInclude(rsvp => rsvp!.ParticipantsAttendance)
+            .ToListAsync();
+
+        return Json(EventInviteeStatistics.Create(eventId, invitees, @event.PricePerHead, @event.AdditionalCosts));
+    }
+
     [HttpGet("{eventId:int}/accommodation")]
     [Authorize]
     public async Task<IActionResult> GetEventAccommodationDetail([FromRoute] int eventId)

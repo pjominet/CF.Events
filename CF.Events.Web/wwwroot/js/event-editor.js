@@ -23,8 +23,9 @@
         container.addEventListener('click', function (e) {
             const removeBtn = e.target.closest('.remove-row');
             if (removeBtn) {
-                removeBtn.closest('.schedule-row, .faq-row').remove();
+                removeBtn.closest('.schedule-row, .faq-row, .cost-row').remove();
                 reindexRows(container);
+                isDirty = true;
             }
         });
     }
@@ -32,7 +33,7 @@
     function reindexRows(container) {
         if (!container) return;
         const isFaq = container.id === 'faq-container';
-        container.querySelectorAll('.schedule-row, .faq-row').forEach((row, index) => {
+        container.querySelectorAll('.schedule-row, .faq-row, .cost-row').forEach((row, index) => {
             row.querySelectorAll('input, textarea').forEach(input => {
                 const name = input.getAttribute('name');
                 if (name) {
@@ -54,9 +55,32 @@
 
     const scheduleContainer = document.getElementById('schedule-container');
     const faqContainer = document.getElementById('faq-container');
+    const additionalCostsContainer = document.getElementById('additional-costs-container');
 
     setupRemoveButtons(scheduleContainer);
     setupRemoveButtons(faqContainer);
+    setupRemoveButtons(additionalCostsContainer);
+
+    const addAdditionalCostBtn = document.getElementById('add-additional-cost');
+    addAdditionalCostBtn?.addEventListener('click', function () {
+        const index = additionalCostsContainer.querySelectorAll('.cost-row').length;
+        const html = `
+                <div class="row gx-2 mb-2 cost-row">
+                    <div class="col-md-6">
+                        <input id="Event_AdditionalCosts_${index}__Label" name="Event.AdditionalCosts[${index}].Label" type="text" class="form-control" maxlength="100" placeholder="Label" required />
+                        <span class="text-danger field-validation-valid" data-valmsg-for="Event.AdditionalCosts[${index}].Label" data-valmsg-replace="true"></span>
+                    </div>
+                    <div class="col-md-5">
+                        <input id="Event_AdditionalCosts_${index}__Amount" name="Event.AdditionalCosts[${index}].Amount" type="number" class="form-control" min="0" step="0.01" placeholder="Cost" required />
+                        <span class="text-danger field-validation-valid" data-valmsg-for="Event.AdditionalCosts[${index}].Amount" data-valmsg-replace="true"></span>
+                    </div>
+                    <div class="col-md-1">
+                        <button type="button" class="btn btn-link text-danger remove-row" aria-label="Remove additional cost"><i class="bi bi-x-lg"></i></button>
+                    </div>
+                </div>`;
+        additionalCostsContainer.insertAdjacentHTML('beforeend', html);
+        isDirty = true;
+    });
 
     const addScheduleBtn = document.getElementById('add-schedule');
     addScheduleBtn?.addEventListener('click', function () {
@@ -199,6 +223,12 @@
 
             window.showLoadingOverlay();
         });
+
+        const activeTab = document.getElementById('activeTab')?.value;
+        const activeTabButton = activeTab && document.querySelector(`#eventEditorTabs button[data-bs-target="#${activeTab}"]`);
+        if (activeTabButton) {
+            bootstrap.Tab.getOrCreateInstance(activeTabButton).show();
+        }
 
         // Handle navigation confirmation
         const handleNavigation = async (e, url) => {

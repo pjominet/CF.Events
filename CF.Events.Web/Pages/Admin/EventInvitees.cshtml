@@ -1,5 +1,4 @@
 ﻿@page "/admin/events/{id:int}/invitees"
-@using AngleSharp.Text
 @using CF.Events.Web.Infrastructure.Extensions
 @using CF.Events.Web.Models.Requests
 @model CF.Events.Web.Pages.Admin.EventInviteesModel
@@ -18,7 +17,14 @@
                         <li class="breadcrumb-item active">Invitees</li>
                     </ol>
                 </nav>
-                <h1 class="fs-1 mt-3">@Model.EventData.Name</h1>
+                <div class="d-flex align-items-center gap-2 mt-3">
+                    <h1 class="fs-1 mb-0">
+                        @Model.EventData.Name
+                        <a asp-page="/Admin/EditEvent" asp-route-id="@Model.EventData.Id" class="btn btn-outline-primary btn-sm" title="Edit event" aria-label="Edit event">
+                            <i class="bi bi-pencil"></i>
+                        </a>
+                    </h1>
+                </div>
                 <p class="text-muted mb-0">@Model.EventData.StartDate.ToLongDateString()</p>
             </div>
             <div class="mt-auto mb-0">
@@ -36,6 +42,7 @@
             </div>
         </div>
     </div>
+
     <div class="collapse" id="collapseAddGuests">
         <div class="card shadow-sm border-0 mb-4">
             <div class="card-body px-3 py-2">
@@ -105,20 +112,57 @@
         </div>
     </div>
 
-    <div class="card shadow-sm border-0 mb-3">
-        <div class="card-body d-flex justify-content-between align-items-center p-2 gap-4">
-            <div class="d-flex gap-3">
-                <span class="invitee-status-filter user-select-none" data-status="" role="button" style="cursor: pointer;" title="Click to reset filter" data-bs-toggle="tooltip">
-                    Current Invitee Count: <strong>@Model.Stats.InviteeCount&nbsp;(@Model.Stats.InviteeMaxCount)</strong>
-                </span>
-                <span class="invitee-status-filter user-select-none" data-status="attending" role="button" style="cursor: pointer;" title="Click to filter by Attending" data-bs-toggle="tooltip">
-                    Attending: <strong class="text-success">@Model.Stats.Attending&nbsp;(@Model.Stats.AttendingReal)</strong>
-                </span>
-                <span class="invitee-status-filter user-select-none" data-status="declined" role="button" style="cursor: pointer;" title="Click to filter by Declined" data-bs-toggle="tooltip">
-                    Declined: <strong class="text-danger">@Model.Stats.Declined&nbsp;(@Model.Stats.DeclinedReal)</strong>
-                </span>
+    <div class="accordion mb-3" id="inviteeStatisticsAccordion">
+        <div class="accordion-item border-0 shadow-sm">
+            <h2 class="accordion-header">
+                <button class="accordion-button collapsed p-2" type="button" data-bs-toggle="collapse" data-bs-target="#collapseInviteeStatistics" style="height: 3rem">
+                    Invitee statistics
+                </button>
+            </h2>
+            <div class="accordion-collapse collapse" id="collapseInviteeStatistics" data-statistics-url="/events/@Model.EventData.Id/invitee-statistics">
+                <div class="accordion-body">
+                    <div id="inviteeStatisticsError" class="alert alert-danger d-none" role="alert"></div>
+                    <div class="row g-4">
+                        <div class="col-12 col-xl-6">
+                            <h3 class="h6 text-center">Invitee counts by status</h3>
+                            <div style="height: 280px"><canvas id="inviteeCountsChart" aria-label="Invitee group and people counts by status"></canvas></div>
+                        </div>
+                        <div class="col-12 col-xl-3">
+                            <h3 class="h6 text-center">People by status</h3>
+                            <div style="height: 280px"><canvas id="inviteeStatusChart" aria-label="Percentage distribution of people by status"></canvas></div>
+                        </div>
+                        <div class="col-12 col-xl-3">
+                            <h3 class="h6 text-center">Email delivery status</h3>
+                            <div style="height: 280px"><canvas id="inviteeEmailStatusChart" aria-label="Percentage distribution of save-the-date emails sent, invitations sent, and invitees with no emails sent"></canvas></div>
+                        </div>
+                    </div>
+                    <div class="mt-4">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h3 class="h6 mb-0">Total event costs</h3>
+                            <span id="inviteeTotalCost" class="fw-semibold" aria-live="polite">Total: —</span>
+                        </div>
+                        <div style="height: 200px"><canvas id="inviteeCostChart" aria-label="Total event costs, split into attending-person cost and individual additional costs"></canvas></div>
+                    </div>
+                </div>
             </div>
-            <div class="d-flex gap-2 align-items-center flex-wrap justify-content-end">
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0 mb-3">
+        <div class="card-body d-flex flex-wrap align-items-center p-2">
+            <span id="inviteeCount" class="small" aria-live="polite">@Model.Invitees.Count guest groups (@Model.Invitees.Count shown)</span>
+            <div class="d-flex gap-2 align-items-center flex-wrap justify-content-end ms-auto">
+                <div class="input-container-sm">
+                    <div class="input-group input-group-sm">
+                        <span class="input-group-text"><i class="bi bi-person-check"></i></span>
+                        <select id="inviteeStatusFilterSelect" class="form-select" aria-label="Filter by invitee status">
+                            <option value="">All invitees</option>
+                            <option value="attending">Attending</option>
+                            <option value="declined">Declined</option>
+                            <option value="pending">Pending</option>
+                        </select>
+                    </div>
+                </div>
                 <div class="input-container-sm">
                     <div class="input-group input-group-sm">
                         <span class="input-group-text"><i class="bi bi-calendar-event"></i></span>
@@ -160,7 +204,7 @@
                         </select>
                     </div>
                 </div>
-                <div class="input-container-md">
+                <div class="input-container-lg">
                     <div class="input-group input-group-sm">
                         <span class="input-group-text"><i class="bi bi-search"></i></span>
                         <input type="text" id="inviteeSearchInput" class="form-control" placeholder="Search...">
@@ -370,6 +414,8 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial"/>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js" type="text/javascript"></script>
+    <script src="/js/event-statistics.js" type="text/javascript" asp-append-version="true"></script>
     <script src="/js/rsvp.js" type="text/javascript" asp-append-version="true"></script>
     <script src="/js/invitees.js" type="text/javascript" asp-append-version="true"></script>
 }
