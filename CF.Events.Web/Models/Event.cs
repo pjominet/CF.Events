@@ -49,6 +49,7 @@ public class Event
     public DateOnly? RsvpDeadline { get; set; }
     public int MaxParticipantsPerRsvp { get; set; } = 4;
     public decimal PricePerHead { get; set; } = 0m;
+    public bool ShowPricingInStatistics { get; set; } = false;
 
     [StringLength(255)]
     public string? InvitationTemplateId { get; set; }

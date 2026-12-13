@@ -147,6 +147,13 @@
         });
 
         const costBreakdown = statistics.costBreakdown;
+        const costStatistics = document.getElementById('inviteeCostStatistics');
+        if (!costBreakdown) {
+            costStatistics?.classList.add('d-none');
+            return;
+        }
+
+        costStatistics?.classList.remove('d-none');
         const costSegments = [{
             label: `Price per head (${costBreakdown.attendingPeople} × ${formatAmount(costBreakdown.pricePerHead)})`,
             amount: costBreakdown.attendeeHeadCost,

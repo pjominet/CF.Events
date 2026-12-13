@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.EntityFrameworkCore;
+using static CF.Events.Web.Infrastructure.Constants;
 
 namespace CF.Events.Web.Controllers;
 
@@ -73,7 +74,7 @@ public class EventController(
     }
 
     [HttpGet("{eventId:int}/invitee-statistics")]
-    [Authorize(Roles = CF.Events.Web.Infrastructure.Constants.Roles.Admin)]
+    [Authorize(Roles = Roles.Admin)]
     public async Task<IActionResult> GetInviteeStatistics([FromRoute] int eventId)
     {
         var @event = await db.Events
@@ -91,7 +92,12 @@ public class EventController(
             .ThenInclude(rsvp => rsvp!.ParticipantsAttendance)
             .ToListAsync();
 
-        return Json(EventInviteeStatistics.Create(eventId, invitees, @event.PricePerHead, @event.AdditionalCosts));
+        return Json(EventInviteeStatistics.Create(
+            eventId,
+            invitees,
+            @event.PricePerHead,
+            @event.AdditionalCosts,
+            @event.ShowPricingInStatistics));
     }
 
     [HttpGet("{eventId:int}/accommodation")]

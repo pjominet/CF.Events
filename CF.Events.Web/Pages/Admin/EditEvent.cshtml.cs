@@ -59,6 +59,7 @@ public class EditEventModel(
                 InvitationEmailTemplateId = @event.InvitationTemplateId,
                 MaxParticipantsPerRsvp = @event.MaxParticipantsPerRsvp,
                 PricePerHead = @event.PricePerHead,
+                ShowPricingInStatistics = @event.ShowPricingInStatistics,
                 SendWithLink = @event.EmailWithLink,
                 DonationTypes = GetDonationTypes(@event),
                 DonationIban = @event.DonationIban,
@@ -123,6 +124,26 @@ public class EditEventModel(
 
     public async Task<IActionResult> OnPostAsync()
     {
+        var isSudo = User.IsSudo();
+        var isNew = Event.Id == 0;
+        Event? existingEvent = null;
+
+        if (!isNew)
+        {
+            existingEvent = await db.Events
+                .Include(e => e.BookingLinks)
+                .Include(e => e.EventFaq)
+                .Include(e => e.EventSchedule)
+                .Include(e => e.AdditionalCosts)
+                .FirstOrDefaultAsync(e => e.Id == Event.Id);
+
+            if (existingEvent is null)
+            {
+                toastNotification.Error("Event not found");
+                return RedirectToPage("/Admin/Events");
+            }
+        }
+
         var pricingBindingErrors = ModelState
             .Where(entry => entry.Value?.Errors.Count > 0 &&
                             (entry.Key.Equals("Event.PricePerHead", StringComparison.OrdinalIgnoreCase) ||
@@ -133,6 +154,22 @@ public class EditEventModel(
                 ErrorMessage: string.IsNullOrWhiteSpace(error.ErrorMessage) ? "Enter a valid amount." : error.ErrorMessage)))
             .ToList();
 
+        if (!isSudo)
+        {
+            Event.PricePerHead = existingEvent?.PricePerHead ?? 0m;
+            Event.ShowPricingInStatistics = existingEvent?.ShowPricingInStatistics ?? false;
+            Event.AdditionalCosts = existingEvent is null
+                ? []
+                : [.. existingEvent.AdditionalCosts.OrderBy(cost => cost.SortOrder)
+                    .Select(cost => new AdditionalCostInputModel { Label = cost.Label, Amount = cost.Amount })];
+            Event.SaveDateEmailTemplateId = existingEvent?.SaveDateTemplateId;
+            Event.InvitationEmailTemplateId = existingEvent?.InvitationTemplateId;
+            Event.SendWithLink = existingEvent?.EmailWithLink ?? false;
+            Event.MaxParticipantsPerRsvp = existingEvent?.MaxParticipantsPerRsvp ?? 4;
+            Event.RsvpDeadline = existingEvent?.RsvpDeadline;
+            Event.IsFinalised = existingEvent?.IsFinalised ?? false;
+        }
+
         // Pre-filter FAQ and Schedule steps to ignore empty ones to avoid model state tripping over invalid entries
         Event.FaqItems = [.. Event.FaqItems.Where(f => f.Question.HasValue() || f.Answer.HasValue())];
         Event.ScheduleSteps = [.. Event.ScheduleSteps.Where(s => s.Label.HasValue() && s.Day <= Event.MaxEventDays())];
@@ -140,10 +177,13 @@ public class EditEventModel(
         ModelState.Clear();
         TryValidateModel(Event, nameof(EventModel));
 
-        foreach (var (key, attemptedValue, errorMessage) in pricingBindingErrors)
+        if (isSudo)
         {
-            ModelState.SetModelValue(key, attemptedValue ?? string.Empty, attemptedValue);
-            ModelState.AddModelError(key, errorMessage);
+            foreach (var (key, attemptedValue, errorMessage) in pricingBindingErrors)
+            {
+                ModelState.SetModelValue(key, attemptedValue ?? string.Empty, attemptedValue);
+                ModelState.AddModelError(key, errorMessage);
+            }
         }
 
         if (decimal.Round(Event.PricePerHead, 2) != Event.PricePerHead)
@@ -175,9 +215,7 @@ public class EditEventModel(
             return Page();
         }
 
-        Event? @event;
-        var isNew = Event.Id == 0;
-
+        Event @event;
         if (isNew)
         {
             @event = new Event { CreatedAt = DateTime.UtcNow };
@@ -185,18 +223,7 @@ public class EditEventModel(
         }
         else
         {
-            @event = await db.Events
-                .Include(e => e.BookingLinks)
-                .Include(e => e.EventFaq)
-                .Include(e => e.EventSchedule)
-                .Include(e => e.AdditionalCosts)
-                .FirstOrDefaultAsync(e => e.Id == Event.Id);
-
-            if (@event is null)
-            {
-                toastNotification.Error("Event not found");
-                return RedirectToPage("/Admin/Events");
-            }
+            @event = existingEvent!;
         }
 
         @event.Name = Event.Name;
@@ -207,13 +234,17 @@ public class EditEventModel(
         @event.TravelInstructions = Event.TravelInstructions;
         @event.AccommodationCodes = Event.AccommodationCodes;
         @event.AccommodationDetails = Event.AccommodationDetails;
-        @event.SaveDateTemplateId = Event.SaveDateEmailTemplateId;
-        @event.InvitationTemplateId = Event.InvitationEmailTemplateId;
-        @event.EmailWithLink = Event.SendWithLink;
-        @event.MaxParticipantsPerRsvp = Event.MaxParticipantsPerRsvp;
-        @event.PricePerHead = Event.PricePerHead;
-        @event.IsFinalised = Event.IsFinalised;
-        @event.RsvpDeadline = Event.RsvpDeadline;
+        if (isSudo)
+        {
+            @event.SaveDateTemplateId = Event.SaveDateEmailTemplateId;
+            @event.InvitationTemplateId = Event.InvitationEmailTemplateId;
+            @event.EmailWithLink = Event.SendWithLink;
+            @event.MaxParticipantsPerRsvp = Event.MaxParticipantsPerRsvp;
+            @event.PricePerHead = Event.PricePerHead;
+            @event.ShowPricingInStatistics = Event.ShowPricingInStatistics;
+            @event.IsFinalised = Event.IsFinalised;
+            @event.RsvpDeadline = Event.RsvpDeadline;
+        }
 
         if (Event.DonationTypes.Contains(DonationType.Iban))
         {
@@ -259,12 +290,14 @@ public class EditEventModel(
             @event.EventSchedule.Add(new EventScheduleStep { Day = step.Day, StartTime = step.StartTime, EndTime = step.EndTime, Label = step.Label });
         }
 
-        // Additional costs
-        @event.AdditionalCosts.Clear();
-        for (var i = 0; i < Event.AdditionalCosts.Count; i++)
+        if (isSudo)
         {
-            var cost = Event.AdditionalCosts[i];
-            @event.AdditionalCosts.Add(new EventAdditionalCost { Label = cost.Label!, Amount = cost.Amount!.Value, SortOrder = i });
+            @event.AdditionalCosts.Clear();
+            for (var i = 0; i < Event.AdditionalCosts.Count; i++)
+            {
+                var cost = Event.AdditionalCosts[i];
+                @event.AdditionalCosts.Add(new EventAdditionalCost { Label = cost.Label!, Amount = cost.Amount!.Value, SortOrder = i });
+            }
         }
 
         await db.SaveChangesAsync();
@@ -364,6 +397,7 @@ public class EditEventModel(
 
         [Range(typeof(decimal), "0", "100000.00")]
         public decimal PricePerHead { get; set; }
+        public bool ShowPricingInStatistics { get; set; }
 
         public List<DonationType> DonationTypes { get; set; } = [];
         public string? DonationIban { get; set; }

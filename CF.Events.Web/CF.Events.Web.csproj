@@ -8,21 +8,21 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <PackageReference Include="AngleSharp" Version="1.8.2" />
+        <PackageReference Include="AngleSharp" Version="1.11.1" />
         <PackageReference Include="ClosedXML" Version="0.105.1" />
-        <PackageReference Include="EditorJsonToHtmlConverter" Version="1.0.0.33" />
-        <PackageReference Include="HtmlSanitizer" Version="9.2.1039" />
-        <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.12" />
-        <PackageReference Include="Microsoft.AspNetCore.Identity.UI" Version="10.0.12" />
-        <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.12">
+        <PackageReference Include="EditorJsonToHtmlConverter" Version="1.0.0.35" />
+        <PackageReference Include="HtmlSanitizer" Version="11.0.88" />
+        <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.16" />
+        <PackageReference Include="Microsoft.AspNetCore.Identity.UI" Version="10.0.16" />
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16">
             <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
             <PrivateAssets>all</PrivateAssets>
         </PackageReference>
-        <PackageReference Include="Microsoft.AspNetCore.Diagnostics.EntityFrameworkCore" Version="10.0.12" />
-        <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.12" />
+        <PackageReference Include="Microsoft.AspNetCore.Diagnostics.EntityFrameworkCore" Version="10.0.16" />
+        <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.16" />
         <PackageReference Include="AspNetCoreHero.ToastNotification" Version="2.0.0" />
         <PackageReference Include="Serilog.AspNetCore" Version="10.0.0" />
-        <PackageReference Include="Serilog.Sinks.File" Version="7.0.0" />
+        <PackageReference Include="Serilog.Sinks.File" Version="8.0.0" />
         <!-- Newtonsoft is unfortunately needed as Microsoft.EntityFrameworkCore.Design seems to rely on it for proper complilation... WTF MS -->
         <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
     </ItemGroup>
