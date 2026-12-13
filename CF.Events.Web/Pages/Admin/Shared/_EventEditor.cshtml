@@ -1,5 +1,8 @@
 @using System.Globalization
 @model EditEventModel.EventModel
+@{
+    var isSudo = User.IsInRole(Roles.Sudo);
+}
 
 <input type="hidden" asp-for="Id" data-upload-id="@Model.UploadSessionId"/>
 
@@ -14,17 +17,20 @@
         <button class="nav-link" id="donation-tab" data-bs-toggle="tab" data-bs-target="#donation" type="button" role="tab">Gifts & Donations</button>
     </li>
     <li class="nav-item" role="presentation">
-        <button class="nav-link" id="pricing-tab" data-bs-toggle="tab" data-bs-target="#pricing" type="button" role="tab">Pricing</button>
-    </li>
-    <li class="nav-item" role="presentation">
         <button class="nav-link" id="schedule-tab" data-bs-toggle="tab" data-bs-target="#schedule" type="button" role="tab">Schedule</button>
     </li>
     <li class="nav-item" role="presentation">
         <button class="nav-link" id="faq-tab" data-bs-toggle="tab" data-bs-target="#faq" type="button" role="tab">FAQ</button>
     </li>
-    <li class="nav-item" role="presentation">
-        <button class="nav-link" id="technical-tab" data-bs-toggle="tab" data-bs-target="#technical" type="button" role="tab">Technical</button>
-    </li>
+    @if (isSudo)
+    {
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="pricing-tab" data-bs-toggle="tab" data-bs-target="#pricing" type="button" role="tab">Pricing</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="technical-tab" data-bs-toggle="tab" data-bs-target="#technical" type="button" role="tab">Technical</button>
+        </li>
+    }
 </ul>
 
 <div class="tab-content" id="eventEditorTabsContent">
@@ -168,38 +174,6 @@
         </div>
     </div>
 
-    <!-- Pricing Tab -->
-    <div class="tab-pane fade" id="pricing" role="tabpanel">
-        <div class="mb-4">
-            <label asp-for="PricePerHead" class="form-label fw-bold">Price per head</label>
-            <input asp-for="PricePerHead" type="number" class="form-control" min="0" step="0.01" placeholder="Optional"/>
-            <span asp-validation-for="PricePerHead" class="text-danger"></span>
-        </div>
-
-        <label class="form-label fw-bold">Additional Costs</label>
-        <div id="additional-costs-container">
-            @for (var i = 0; i < Model.AdditionalCosts.Count; i++)
-            {
-                <div class="row gx-2 mb-2 cost-row">
-                    <div class="col-md-6">
-                        <input asp-for="AdditionalCosts[i].Label" class="form-control" placeholder="Label" required/>
-                        <span asp-validation-for="AdditionalCosts[i].Label" class="text-danger"></span>
-                    </div>
-                    <div class="col-md-5">
-                        <input asp-for="AdditionalCosts[i].Amount" type="number" class="form-control" min="0" step="0.01" placeholder="Cost" required/>
-                        <span asp-validation-for="AdditionalCosts[i].Amount" class="text-danger"></span>
-                    </div>
-                    <div class="col-md-1">
-                        <button type="button" class="btn btn-link text-danger remove-row" aria-label="Remove additional cost"><i class="bi bi-x-lg"></i></button>
-                    </div>
-                </div>
-            }
-        </div>
-        <div class="d-flex justify-content-center">
-            <button type="button" class="btn btn-sm btn-success mt-1" id="add-additional-cost">Add Cost</button>
-        </div>
-    </div>
-
     <!-- Schedule Tab -->
     <div class="tab-pane fade" id="schedule" role="tabpanel">
         <label class="form-label fw-bold">Event Schedule</label>
@@ -273,49 +247,89 @@
         </div>
     </div>
 
-    <!-- Technical Tab -->
-    <div class="tab-pane fade" id="technical" role="tabpanel">
-        <div class="row">
-            <div class="col-12 col-md-6">
-                <div class="mb-3">
-                    <label class="form-label fw-bold"><code class="bg-light px-2 py-1 rounded-2">Save the Date</code> Email Template</label>
-                    <select asp-for="SaveDateEmailTemplateId" asp-items="Model.TemplateOptions" class="form-select">
-                        <option value="">None</option>
-                    </select>
-                    <div class="form-text">If set, the event will be eligible for 'Save the Date' emails using the matching template. <strong>Do not change</strong> if you do not know what this does!</div>
-                </div>
-                <div class="mb-3">
-                    <div class="form-check mt-2">
-                        <input asp-for="SendWithLink" class="form-check-input" type="checkbox">
-                        <label class="form-check-label">Send <code class="bg-light px-2 py-1 rounded-2">Save the Date</code> email with redirection link instead of embedded image</label>
+    @if (isSudo)
+    {
+        <!-- Pricing Tab -->
+        <div class="tab-pane fade" id="pricing" role="tabpanel">
+            <div class="form-check mb-4">
+                <input asp-for="ShowPricingInStatistics" class="form-check-input" type="checkbox"/>
+                <label asp-for="ShowPricingInStatistics" class="form-check-label">Show pricing data in invitee statistics</label>
+            </div>
+
+            <div class="mb-4">
+                <label asp-for="PricePerHead" class="form-label fw-bold">Price per head</label>
+                <input asp-for="PricePerHead" type="number" class="form-control" min="0" step="0.01" placeholder="Optional"/>
+                <span asp-validation-for="PricePerHead" class="text-danger"></span>
+            </div>
+
+            <label class="form-label fw-bold">Additional Costs</label>
+            <div id="additional-costs-container">
+                @for (var i = 0; i < Model.AdditionalCosts.Count; i++)
+                {
+                    <div class="row gx-2 mb-2 cost-row">
+                        <div class="col-md-6">
+                            <input asp-for="AdditionalCosts[i].Label" class="form-control" placeholder="Label" required/>
+                            <span asp-validation-for="AdditionalCosts[i].Label" class="text-danger"></span>
+                        </div>
+                        <div class="col-md-5">
+                            <input asp-for="AdditionalCosts[i].Amount" type="number" class="form-control" min="0" step="0.01" placeholder="Cost" required/>
+                            <span asp-validation-for="AdditionalCosts[i].Amount" class="text-danger"></span>
+                        </div>
+                        <div class="col-md-1">
+                            <button type="button" class="btn btn-link text-danger remove-row" aria-label="Remove additional cost"><i class="bi bi-x-lg"></i></button>
+                        </div>
                     </div>
-                </div>
-                <div class="mb-3">
-                    <label class="form-label fw-bold"><code class="bg-light px-2 py-1 rounded-2">Invitation Email</code> Template</label>
-                    <select asp-for="InvitationEmailTemplateId" asp-items="Model.TemplateOptions" class="form-select">
-                        <option value="">None</option>
-                    </select>
-                    <div class="form-text">If set, the event will be eligible for 'Invitation' emails using the matching template. <strong>Do not change</strong> if you do not know what this does!</div>
-                </div>
-                <div class="mb-3">
-                    <label class="form-label fw-bold">Participants per RSVP</label>
-                    <input asp-for="MaxParticipantsPerRsvp" type="number" class="form-control" min="1" max="10"/>
-                    <div class="form-text">The fallback maximum number of people that can be added to a single RSVP, in case the guest group does not set a value.</div>
-                </div>
-                <div class="mb-3">
-                    <label class="form-label fw-bold">RSVP Respond Deadline</label>
-                    <input asp-for="RsvpDeadline" type="date" class="form-control" max="@Model.StartDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)"/>
-                    <div class="form-text">Deadline date at which people <span class="text-decoration-underline">should</span> have responded to their invitation. (Not hard enforced)</div>
-                </div>
-                <div class="mb-3">
-                    <div class="form-check">
-                        <input asp-for="IsFinalised" class="form-check-input" type="checkbox" id="eventFinal">
-                        <label class="form-check-label fw-bold" for="eventFinal">Is Event Information Final?</label>
+                }
+            </div>
+            <div class="d-flex justify-content-center">
+                <button type="button" class="btn btn-sm btn-success mt-1" id="add-additional-cost">Add Cost</button>
+            </div>
+        </div>
+
+        <!-- Technical Tab -->
+        <div class="tab-pane fade" id="technical" role="tabpanel">
+            <div class="row">
+                <div class="col-12 col-md-6">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold"><code class="bg-light px-2 py-1 rounded-2">Save the Date</code> Email Template</label>
+                        <select asp-for="SaveDateEmailTemplateId" asp-items="Model.TemplateOptions" class="form-select">
+                            <option value="">None</option>
+                        </select>
+                        <div class="form-text">If set, the event will be eligible for 'Save the Date' emails using the matching template. <strong>Do not change</strong> if you do not know what this does!</div>
                     </div>
-                    <div class="form-text">Check this if you are sure that the event information will not drastically change anymore. Otherwise the guest will get a warning that any information can still be subject of change.</div>
+                    <div class="mb-3">
+                        <div class="form-check mt-2">
+                            <input asp-for="SendWithLink" class="form-check-input" type="checkbox">
+                            <label class="form-check-label">Send <code class="bg-light px-2 py-1 rounded-2">Save the Date</code> email with redirection link instead of embedded image</label>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold"><code class="bg-light px-2 py-1 rounded-2">Invitation Email</code> Template</label>
+                        <select asp-for="InvitationEmailTemplateId" asp-items="Model.TemplateOptions" class="form-select">
+                            <option value="">None</option>
+                        </select>
+                        <div class="form-text">If set, the event will be eligible for 'Invitation' emails using the matching template. <strong>Do not change</strong> if you do not know what this does!</div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Participants per RSVP</label>
+                        <input asp-for="MaxParticipantsPerRsvp" type="number" class="form-control" min="1" max="10"/>
+                        <div class="form-text">The fallback maximum number of people that can be added to a single RSVP, in case the guest group does not set a value.</div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">RSVP Respond Deadline</label>
+                        <input asp-for="RsvpDeadline" type="date" class="form-control" max="@Model.StartDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)"/>
+                        <div class="form-text">Deadline date at which people <span class="text-decoration-underline">should</span> have responded to their invitation. (Not hard enforced)</div>
+                    </div>
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input asp-for="IsFinalised" class="form-check-input" type="checkbox" id="eventFinal">
+                            <label class="form-check-label fw-bold" for="eventFinal">Is Event Information Final?</label>
+                        </div>
+                        <div class="form-text">Check this if you are sure that the event information will not drastically change anymore. Otherwise the guest will get a warning that any information can still be subject of change.</div>
+                    </div>
                 </div>
             </div>
         </div>
-    </div>
+    }
 </div>
 

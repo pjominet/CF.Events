@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace CF.Events.Web.Models;
 
 public record EventInviteeStatistics(
@@ -5,13 +7,14 @@ public record EventInviteeStatistics(
     InviteeStatusCounts People,
     InviteeStatusPercentages Percentages,
     InviteeEmailStatusCounts EmailStatuses,
-    InviteeCostBreakdown CostBreakdown)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] InviteeCostBreakdown? CostBreakdown)
 {
     public static EventInviteeStatistics Create(
         int eventId,
         IEnumerable<EventUser> invitees,
         decimal pricePerHead,
-        IEnumerable<EventAdditionalCost> additionalCosts)
+        IEnumerable<EventAdditionalCost> additionalCosts,
+        bool includeCostBreakdown)
     {
         var pendingGroups = 0;
         var attendingGroups = 0;
@@ -73,14 +76,16 @@ public record EventInviteeStatistics(
             new InviteeStatusCounts(pendingPeople, attendingPeople, declinedPeople),
             percentages,
             new InviteeEmailStatusCounts(saveDateSent, invitesSent, noEmailsSent),
-            new InviteeCostBreakdown(
-                pricePerHead,
-                attendingPeople,
-                attendingPeople * pricePerHead,
-                [.. additionalCosts
-                    .OrderBy(cost => cost.SortOrder)
-                    .ThenBy(cost => cost.Id)
-                    .Select(cost => new InviteeAdditionalCost(cost.Label, cost.Amount))]));
+            includeCostBreakdown
+                ? new InviteeCostBreakdown(
+                    pricePerHead,
+                    attendingPeople,
+                    attendingPeople * pricePerHead,
+                    [.. additionalCosts
+                        .OrderBy(cost => cost.SortOrder)
+                        .ThenBy(cost => cost.Id)
+                        .Select(cost => new InviteeAdditionalCost(cost.Label, cost.Amount))])
+                : null);
     }
 }
 
