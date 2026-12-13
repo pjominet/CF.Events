@@ -1,3 +1,4 @@
+@using System.Globalization
 @model EditEventModel.EventModel
 
 <input type="hidden" asp-for="Id" data-upload-id="@Model.UploadSessionId"/>
@@ -11,6 +12,9 @@
     </li>
     <li class="nav-item" role="presentation">
         <button class="nav-link" id="donation-tab" data-bs-toggle="tab" data-bs-target="#donation" type="button" role="tab">Gifts & Donations</button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="pricing-tab" data-bs-toggle="tab" data-bs-target="#pricing" type="button" role="tab">Pricing</button>
     </li>
     <li class="nav-item" role="presentation">
         <button class="nav-link" id="schedule-tab" data-bs-toggle="tab" data-bs-target="#schedule" type="button" role="tab">Schedule</button>
@@ -164,6 +168,38 @@
         </div>
     </div>
 
+    <!-- Pricing Tab -->
+    <div class="tab-pane fade" id="pricing" role="tabpanel">
+        <div class="mb-4">
+            <label asp-for="PricePerHead" class="form-label fw-bold">Price per head</label>
+            <input asp-for="PricePerHead" type="number" class="form-control" min="0" step="10" placeholder="Optional"/>
+            <span asp-validation-for="PricePerHead" class="text-danger"></span>
+        </div>
+
+        <label class="form-label fw-bold">Additional Costs</label>
+        <div id="additional-costs-container">
+            @for (var i = 0; i < Model.AdditionalCosts.Count; i++)
+            {
+                <div class="row gx-2 mb-2 cost-row">
+                    <div class="col-md-6">
+                        <input asp-for="AdditionalCosts[i].Label" class="form-control" placeholder="Label" required/>
+                        <span asp-validation-for="AdditionalCosts[i].Label" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-5">
+                        <input asp-for="AdditionalCosts[i].Amount" type="number" class="form-control" min="0" step="10" placeholder="Cost" required/>
+                        <span asp-validation-for="AdditionalCosts[i].Amount" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-1">
+                        <button type="button" class="btn btn-link text-danger remove-row" aria-label="Remove additional cost"><i class="bi bi-x-lg"></i></button>
+                    </div>
+                </div>
+            }
+        </div>
+        <div class="d-flex justify-content-center">
+            <button type="button" class="btn btn-sm btn-success mt-1" id="add-additional-cost">Add Cost</button>
+        </div>
+    </div>
+
     <!-- Schedule Tab -->
     <div class="tab-pane fade" id="schedule" role="tabpanel">
         <label class="form-label fw-bold">Event Schedule</label>
@@ -268,7 +304,7 @@
                 </div>
                 <div class="mb-3">
                     <label class="form-label fw-bold">RSVP Respond Deadline</label>
-                    <input asp-for="RsvpDeadline" type="date" class="form-control" max="@Model.StartDate.ToString("yyyy-MM-dd")"/>
+                    <input asp-for="RsvpDeadline" type="date" class="form-control" max="@Model.StartDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)"/>
                     <div class="form-text">Deadline date at which people <span class="text-decoration-underline">should</span> have responded to their invitation. (Not hard enforced)</div>
                 </div>
                 <div class="mb-3">

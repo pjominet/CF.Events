@@ -378,6 +378,10 @@ namespace CF.Events.Web.Data.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
 
+                    b.Property<decimal>("PricePerHead")
+                        .HasPrecision(8, 2)
+                        .HasColumnType("decimal(8,2)");
+
                     b.Property<DateOnly?>("RsvpDeadline")
                         .HasColumnType("date");
 
@@ -394,6 +398,36 @@ namespace CF.Events.Web.Data.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Events", "app");
+                });
+
+            modelBuilder.Entity("CF.Events.Web.Models.EventAdditionalCost", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(8, 2)
+                        .HasColumnType("decimal(8,2)");
+
+                    b.Property<int>("EventId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Label")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EventId");
+
+                    b.ToTable("EventAdditionalCosts", "app");
                 });
 
             modelBuilder.Entity("CF.Events.Web.Models.EventFaqItem", b =>
@@ -885,6 +919,17 @@ namespace CF.Events.Web.Data.Migrations
                     b.Navigation("EmailActivity");
                 });
 
+            modelBuilder.Entity("CF.Events.Web.Models.EventAdditionalCost", b =>
+                {
+                    b.HasOne("CF.Events.Web.Models.Event", "Event")
+                        .WithMany("AdditionalCosts")
+                        .HasForeignKey("EventId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Event");
+                });
+
             modelBuilder.Entity("CF.Events.Web.Models.EventFaqItem", b =>
                 {
                     b.HasOne("CF.Events.Web.Models.Event", "Event")
@@ -1074,6 +1119,8 @@ namespace CF.Events.Web.Data.Migrations
 
             modelBuilder.Entity("CF.Events.Web.Models.Event", b =>
                 {
+                    b.Navigation("AdditionalCosts");
+
                     b.Navigation("BookingLinks");
 
                     b.Navigation("EventFaq");
