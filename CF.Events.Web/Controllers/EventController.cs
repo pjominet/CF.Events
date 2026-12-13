@@ -76,7 +76,11 @@ public class EventController(
     [Authorize(Roles = CF.Events.Web.Infrastructure.Constants.Roles.Admin)]
     public async Task<IActionResult> GetInviteeStatistics([FromRoute] int eventId)
     {
-        if (!await db.Events.AnyAsync(e => e.Id == eventId))
+        var @event = await db.Events
+            .Include(e => e.AdditionalCosts)
+            .FirstOrDefaultAsync(e => e.Id == eventId);
+
+        if (@event is null)
             return NotFound();
 
         var invitees = await db.EventUsers
@@ -87,7 +91,7 @@ public class EventController(
             .ThenInclude(rsvp => rsvp!.ParticipantsAttendance)
             .ToListAsync();
 
-        return Json(EventInviteeStatistics.Create(eventId, invitees));
+        return Json(EventInviteeStatistics.Create(eventId, invitees, @event.PricePerHead, @event.AdditionalCosts));
     }
 
     [HttpGet("{eventId:int}/accommodation")]

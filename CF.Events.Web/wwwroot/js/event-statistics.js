@@ -8,6 +8,12 @@
     let countsChart;
     let statusChart;
     let emailChart;
+    let costChart;
+    const amountFormatter = new Intl.NumberFormat(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+
+    function formatAmount(amount) {
+        return amountFormatter.format(Number(amount) || 0);
+    }
 
     function calculatePercentages(counts) {
         const total = counts.reduce((sum, count) => sum + count, 0);
@@ -40,6 +46,7 @@
         countsChart?.destroy();
         statusChart?.destroy();
         emailChart?.destroy();
+        costChart?.destroy();
 
         countsChart = new Chart(document.getElementById('inviteeCountsChart'), {
             type: 'bar',
@@ -133,6 +140,54 @@
                     tooltip: {
                         callbacks: {
                             label: context => `${emailLabels[context.dataIndex]}: ${context.raw} (${emailPercentages[context.dataIndex]}%)`
+                        }
+                    }
+                }
+            }
+        });
+
+        const costBreakdown = statistics.costBreakdown;
+        const costSegments = [{
+            label: `Price per head (${costBreakdown.attendingPeople} × ${formatAmount(costBreakdown.pricePerHead)})`,
+            amount: costBreakdown.attendeeHeadCost,
+            backgroundColor: '#198754'
+        }, ...costBreakdown.additionalCosts.map((cost, index) => ({
+            label: cost.label,
+            amount: cost.amount,
+            backgroundColor: ['#0d6efd', '#6f42c1', '#fd7e14', '#20c997', '#d63384', '#0dcaf0', '#ffc107', '#6c757d'][index % 8]
+        }))];
+
+        const totalCost = document.getElementById('inviteeTotalCost');
+        if (totalCost) totalCost.textContent = `Total: ${formatAmount(costBreakdown.total)}`;
+
+        costChart = new Chart(document.getElementById('inviteeCostChart'), {
+            type: 'bar',
+            data: {
+                labels: ['Total event cost'],
+                datasets: costSegments.map(segment => ({
+                    label: segment.label,
+                    data: [segment.amount],
+                    backgroundColor: segment.backgroundColor,
+                    stack: 'total-cost'
+                }))
+            },
+            options: {
+                indexAxis: 'y',
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    x: {
+                        stacked: true,
+                        beginAtZero: true,
+                        ticks: {callback: value => formatAmount(value)}
+                    },
+                    y: {stacked: true}
+                },
+                plugins: {
+                    legend: {position: 'bottom', onClick: () => {}},
+                    tooltip: {
+                        callbacks: {
+                            label: context => `${context.dataset.label}: ${formatAmount(context.raw)}`
                         }
                     }
                 }
