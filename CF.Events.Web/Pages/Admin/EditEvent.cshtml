@@ -11,16 +11,29 @@
 }
 
 <div class="container container-stretch mb-3">
-    <h1 class="mt-4">@ViewData["Title"]</h1>
-    <ol class="breadcrumb mb-4">
-        <li class="breadcrumb-item"><a asp-page="/Admin/Dashboard">Dashboard</a></li>
-        <li class="breadcrumb-item"><a asp-page="/Admin/Events">Events</a></li>
-        <li class="breadcrumb-item active">@(Model.Event.Id == 0 ? "Create" : Model.Event.Name)</li>
-    </ol>
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a asp-page="/Admin/Dashboard">Dashboard</a></li>
+            <li class="breadcrumb-item"><a asp-page="/Admin/Events">Events</a></li>
+            <li class="breadcrumb-item active">@(Model.Event.Id == 0 ? "Create" : Model.Event.Name)</li>
+        </ol>
+    </nav>
+
+    <div class="d-flex align-items-center gap-2 my-3">
+        <h1 class="mb-0">
+            @ViewData["Title"]
+            @if (Model.Event.Id > 0)
+            {
+                <a asp-page="/Admin/EventInvitees" asp-route-id="@Model.Event.Id" class="btn btn-outline-primary btn-sm confirm-required" title="Manage invitees" aria-label="Manage invitees">
+                    <i class="bi bi-people"></i>
+                </a>
+            }
+        </h1>
+    </div>
 
     <form method="post" enctype="multipart/form-data" id="eventForm" novalidate>
-        <input type="hidden" name="RedirectAfterSave" id="redirectAfterSave" value="" />
-        <input type="hidden" name="ActiveTab" id="activeTab" value="" />
+        <input type="hidden" name="RedirectAfterSave" id="redirectAfterSave" value=""/>
+        <input type="hidden" name="ActiveTab" id="activeTab" value=""/>
         <partial name="Shared/_EventEditor" for="Event"/>
         <div class="event-form-actions">
             <a asp-page="/Admin/Events" class="btn btn-secondary confirm-required">Back</a>
@@ -33,15 +46,15 @@
     @if (Model.Event.Id > 0)
     {
         <div class="d-flex justify-content-end mt-3 gap-3">
-                <a href="/events/@Model.Event.Id/@User.GetId()/save-the-date" class="btn btn-success confirm-required">
-                    <i class="bi bi-calendar-check me-1"></i> Preview Save the Date
-                </a>
-                <a href="/events/@Model.Event.Id/invitation" class="btn btn-info confirm-required">
-                    <i class="bi bi-calendar-heart me-1"></i> Preview Invitation
-                </a>
-                <a asp-page="/Admin/EventPreview" asp-route-id="@Model.Event.Id" class="btn btn-primary confirm-required">
-                    <i class="bi bi-eye me-1"></i> Preview Event Details
-                </a>
+            <a href="/events/@Model.Event.Id/@User.GetId()/save-the-date" class="btn btn-success confirm-required">
+                <i class="bi bi-calendar-check me-1"></i> Preview Save the Date
+            </a>
+            <a href="/events/@Model.Event.Id/invitation" class="btn btn-info confirm-required">
+                <i class="bi bi-calendar-heart me-1"></i> Preview Invitation
+            </a>
+            <a asp-page="/Admin/EventPreview" asp-route-id="@Model.Event.Id" class="btn btn-primary confirm-required">
+                <i class="bi bi-eye me-1"></i> Preview Event Details
+            </a>
         </div>
     }
 </div>
