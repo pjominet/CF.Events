@@ -20,7 +20,6 @@ public class EventInviteesModel(EventsDbContext db) : PageModel
     public UsersInviteRequest NewInvite { get; set; } = new();
 
     public List<InviteeRow> Invitees { get; private set; } = [];
-    public required Statistics Stats { get; set; }
 
     public List<SelectListItem> AvailableUsers { get; private set; } = [];
 
@@ -104,19 +103,6 @@ public class EventInviteesModel(EventsDbContext db) : PageModel
                 .OrderBy(i => i.DisplayName)
         ];
 
-        Stats = new Statistics(
-            invitedUsers.Count,
-            invitedUsers.Sum(iu => iu.User.GuestGroup?.MaxPeople ?? 1),
-            Invitees.Count(i => i.Status is AttendanceStatus.Attending),
-            Invitees
-                .Where(i => i.Status is AttendanceStatus.Attending)
-                .Sum(i => i.RespondedCount),
-            Invitees.Count(i => i.Status is AttendanceStatus.Declined),
-            Invitees
-                .Where(i => i.Status is AttendanceStatus.Declined)
-                .Sum(i => i.RespondedCount)
-        );
-
         AvailableUsers = await (from u in db.Users
                 join ur in db.UserRoles on u.Id equals ur.UserId
                 join r in db.Roles on ur.RoleId equals r.Id
@@ -138,8 +124,6 @@ public class EventInviteesModel(EventsDbContext db) : PageModel
     }
 
     public record InviteeRow(string UserId, string DisplayName, string GuestGroup, string Email, string? AssignedAccommodationCode, AttendanceStatus Status, DateTime? InvitationEmailSent, DateTime? SaveTheDateSent, DateTime? ScheduledFor, ushort InvitationPriority = 1, ushort RespondedCount = 0, string? Notes = null);
-
-    public record Statistics(int InviteeCount, int InviteeMaxCount, int Attending, int AttendingReal, int Declined, int DeclinedReal);
 }
 
 public enum AttendanceStatus

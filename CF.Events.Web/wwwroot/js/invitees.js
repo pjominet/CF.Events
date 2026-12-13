@@ -92,7 +92,8 @@
     const notesFilterSelect = document.getElementById('notesFilterSelect');
     const saveDateFilterSelect = document.getElementById('saveDateFilterSelect');
     const inviteSentFilterSelect = document.getElementById('inviteSentFilterSelect');
-    const statusFilters = document.querySelectorAll('.invitee-status-filter');
+    const statusFilterSelect = document.getElementById('inviteeStatusFilterSelect');
+    const inviteeCount = document.getElementById('inviteeCount');
     const tableBody = inviteesTableBody;
 
     const searchStorageKey = `activeInviteeSearchValue-${window.location.pathname}`;
@@ -112,6 +113,7 @@
     function applyFilters() {
         const searchTerm = searchInput ? searchInput.value.toLowerCase().trim() : '';
         const rows = tableBody ? tableBody.querySelectorAll('tr') : [];
+        let visibleCount = 0;
 
         rows.forEach(row => {
             const displayNameCell = row.querySelector('td:nth-child(2)');
@@ -154,25 +156,15 @@
 
             if (matchesSearch && matchesStatus && matchesPriority && matchesNotes && matchesSaveDate && matchesInviteSent) {
                 row.classList.remove('d-none');
+                visibleCount++;
             } else {
                 row.classList.add('d-none');
             }
         });
 
-        // highlight active filter 'span button'
-        statusFilters.forEach(btn => {
-            const btnStatus = (btn.dataset.status || '').toLowerCase().trim();
-            if (activeStatus && btnStatus === activeStatus) {
-                btn.classList.add('text-decoration-underline', 'fw-bold');
-                btn.style.opacity = '1';
-            } else if (activeStatus && btnStatus !== activeStatus) {
-                btn.classList.remove('text-decoration-underline', 'fw-bold');
-                btn.style.opacity = '0.6';
-            } else {
-                btn.classList.remove('text-decoration-underline', 'fw-bold');
-                btn.style.opacity = '1';
-            }
-        });
+        if (inviteeCount) {
+            inviteeCount.textContent = `${rows.length} invitees (${visibleCount} shown)`;
+        }
     }
 
     let filterDebounceTimer = null;
@@ -278,23 +270,20 @@
         activePriorityFilter = initialPriority;
     }
 
-    statusFilters.forEach(btn => {
-        btn.addEventListener('click', function () {
-            const targetStatus = (this.dataset.status || '').toLowerCase().trim();
-            if (activeStatus === targetStatus && targetStatus !== '') {
-                activeStatus = '';
-            } else {
-                activeStatus = targetStatus;
-            }
-
-            if (activeStatus) {
-                sessionStorage.setItem(statusStorageKey, activeStatus);
-            } else {
-                sessionStorage.removeItem(statusStorageKey);
-            }
-            applyFilters();
-        });
+    statusFilterSelect?.addEventListener('change', function () {
+        activeStatus = this.value;
+        if (activeStatus) {
+            sessionStorage.setItem(statusStorageKey, activeStatus);
+        } else {
+            sessionStorage.removeItem(statusStorageKey);
+        }
+        applyFilters();
     });
+
+    if (activeStatus && statusFilterSelect) {
+        statusFilterSelect.value = activeStatus;
+        activeStatus = statusFilterSelect.value;
+    }
 
     applyFilters();
 
