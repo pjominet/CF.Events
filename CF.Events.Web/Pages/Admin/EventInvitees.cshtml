@@ -30,9 +30,6 @@
             </div>
             <div class="mt-auto mb-0">
                 <div class="d-flex gap-2">
-                    <button class="btn btn-outline-primary" type="button" data-bs-toggle="collapse" data-bs-target="#collapseAddGuests" aria-expanded="false" aria-controls="collapseAddGuests">
-                        <i class="bi bi-plus-lg me-1"></i>Add Guests
-                    </button>
                     <a href="@Url.Action("ExportInvitees", "AdminEvent", new { eventId = Model.EventData.Id })" class="btn btn-outline-success" id="exportExcelBtn">
                         <i class="bi bi-file-earmark-spreadsheet me-1"></i>Export to Excel
                     </a>
@@ -44,79 +41,82 @@
         </div>
     </div>
 
-    <div class="collapse" id="collapseAddGuests">
-        <div class="card shadow-sm border-0 mb-4">
-            <div class="card-body px-3 py-2">
-                <h5 class="card-title">Add guests to this event</h5>
-                @if (Model.AvailableUsers.Count == 0)
-                {
-                    <p class="text-muted mb-0 small">All registered and available <strong>guests</strong> were already added. Use <a href="/admin/users">Invite New Person</a> to add someone new.</p>
-                }
-                else
-                {
-                    <form method="post" asp-action="InviteUsers" asp-controller="AdminEvent" asp-route-eventId="@Model.EventData.Id" onsubmit="showLoadingOverlay()">
-                        @Html.AntiForgeryToken()
-                        <section class="row mb-3">
-                            <div class="col-12">
-                                <select name="UserIds" asp-items="Model.AvailableUsers" class="form-select tom-select" required multiple placeholder="Select users to invite..."></select>
-                                <input type="hidden" name="InviteCodeId" value="0"/>
-                            </div>
-                        </section>
-                        <section class="row mb-2">
-                            <div class="col-4">
-                                <div class="flex-column gap-2">
-                                    <div class="form-check mb-3">
-                                        <input class="form-check-input" type="radio" name="SendEmailsOnInvite" asp-for="NewInvite.SendEmailsOnInvite"
-                                               id="noSendRadio" value="@SendEmailAction.NoSend"/>
-                                        <label class="form-check-label" for="noSendRadio">
-                                            Don't send invitation email yet
-                                        </label>
-                                    </div>
-                                    <div class="form-check mb-3">
-                                        <input class="form-check-input" type="radio" name="SendEmailsOnInvite" asp-for="NewInvite.SendEmailsOnInvite"
-                                               id="sendNowRadio" value="@SendEmailAction.Immediately"/>
-                                        <label class="form-check-label" for="sendNowRadio">
-                                            Immediately send invitation email on invite
-                                        </label>
-                                    </div>
-                                    <div class="form-check d-flex align-items-center gap-2">
-                                        <input class="form-check-input" type="radio" name="SendEmailsOnInvite" asp-for="NewInvite.SendEmailsOnInvite"
-                                               id="scheduleRadio" value="@SendEmailAction.Scheduled"/>
-                                        <label class="form-check-label mb-0" for="scheduleRadio">
-                                            Schedule for:
-                                        </label>
-                                        <input type="datetime-local" name="ScheduledFor" asp-for="NewInvite.ScheduledFor"
-                                               min="@DateTime.UtcNow.AddDays(1).ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture)"
-                                               class="form-control form-control-sm w-auto"/>
+    <div class="accordion mb-3 shadow-sm" id="inviteeStatisticsAccordion">
+        <div class="accordion-item">
+            <h2 class="accordion-header">
+                <button class="accordion-button collapsed py-2" type="button" data-bs-toggle="collapse" data-bs-target="#collapseAddGuests">
+                    Add guests to this event
+                </button>
+            </h2>
+            <div class="accordion-collapse collapse" id="collapseAddGuests">
+                <div class="accordion-body">
+                    @if (Model.AvailableUsers.Count == 0)
+                    {
+                        <p class="text-muted mb-0 small">All registered and available <strong>guests</strong> were already added. Use <a href="/admin/users">Invite New Person</a> to add someone new.</p>
+                    }
+                    else
+                    {
+                        <form method="post" asp-action="InviteUsers" asp-controller="AdminEvent" asp-route-eventId="@Model.EventData.Id" onsubmit="showLoadingOverlay()">
+                            @Html.AntiForgeryToken()
+                            <section class="row mb-3">
+                                <div class="col-12">
+                                    <select name="UserIds" asp-items="Model.AvailableUsers" class="form-select tom-select" required multiple placeholder="Select users to invite..."></select>
+                                    <input type="hidden" name="InviteCodeId" value="0"/>
+                                </div>
+                            </section>
+                            <section class="row mb-2">
+                                <div class="col-4">
+                                    <div class="flex-column gap-2">
+                                        <div class="form-check mb-3">
+                                            <input class="form-check-input" type="radio" name="SendEmailsOnInvite" asp-for="NewInvite.SendEmailsOnInvite"
+                                                   id="noSendRadio" value="@SendEmailAction.NoSend"/>
+                                            <label class="form-check-label" for="noSendRadio">
+                                                Don't send invitation email yet
+                                            </label>
+                                        </div>
+                                        <div class="form-check mb-3">
+                                            <input class="form-check-input" type="radio" name="SendEmailsOnInvite" asp-for="NewInvite.SendEmailsOnInvite"
+                                                   id="sendNowRadio" value="@SendEmailAction.Immediately"/>
+                                            <label class="form-check-label" for="sendNowRadio">
+                                                Immediately send invitation email on invite
+                                            </label>
+                                        </div>
+                                        <div class="form-check d-flex align-items-center gap-2">
+                                            <input class="form-check-input" type="radio" name="SendEmailsOnInvite" asp-for="NewInvite.SendEmailsOnInvite"
+                                                   id="scheduleRadio" value="@SendEmailAction.Scheduled"/>
+                                            <label class="form-check-label mb-0" for="scheduleRadio">
+                                                Schedule for:
+                                            </label>
+                                            <input type="datetime-local" name="ScheduledFor" asp-for="NewInvite.ScheduledFor"
+                                                   min="@DateTime.UtcNow.AddDays(1).ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture)"
+                                                   class="form-control form-control-sm w-auto"/>
+                                        </div>
                                     </div>
                                 </div>
-                            </div>
-                            <div class="col-4">
-                                <div class="d-flex align-items-center gap-2">
-                                    <label>Invite with accommodation code:</label>
-                                    <input type="checkbox" name="AllowAccommodationCode" asp-for="NewInvite.AllowAccommodationCode" class="me-2"/>
+                                <div class="col-4">
+                                    <div class="d-flex align-items-center gap-2">
+                                        <label>Invite with accommodation code:</label>
+                                        <input type="checkbox" name="AllowAccommodationCode" asp-for="NewInvite.AllowAccommodationCode" class="me-2"/>
+                                    </div>
+                                    <div class="mt-3">
+                                        <select name="SelectedAccommodationCode" asp-for="NewInvite.SelectedAccommodationCode" asp-items="Model.GetAccommodationCodes()"
+                                                disabled class="form-select form-select-sm tom-select w-100" data-placeholder="Select accommodation code"></select>
+                                    </div>
                                 </div>
-                                <div class="mt-3">
-                                    <select name="SelectedAccommodationCode" asp-for="NewInvite.SelectedAccommodationCode" asp-items="Model.GetAccommodationCodes()"
-                                            disabled class="form-select form-select-sm tom-select w-100" data-placeholder="Select accommodation code"></select>
-                                </div>
+                            </section>
+                            <div class="d-flex justifiy-content-center align-items-center">
+                                <button type="submit" class="btn btn-success w-100">
+                                    <i class="bi bi-plus-lg me-1"></i>Invite to event
+                                </button>
                             </div>
-                        </section>
-                        <div class="d-flex justifiy-content-center align-items-center">
-                            <button type="submit" class="btn btn-success w-100">
-                                <i class="bi bi-plus-lg me-1"></i>Invite to event
-                            </button>
-                        </div>
-                    </form>
-                }
+                        </form>
+                    }
+                </div>
             </div>
         </div>
-    </div>
-
-    <div class="accordion mb-3" id="inviteeStatisticsAccordion">
-        <div class="accordion-item border-0 shadow-sm">
+        <div class="accordion-item">
             <h2 class="accordion-header">
-                <button class="accordion-button collapsed p-2" type="button" data-bs-toggle="collapse" data-bs-target="#collapseInviteeStatistics" style="height: 3rem">
+                <button class="accordion-button collapsed py-2" type="button" data-bs-toggle="collapse" data-bs-target="#collapseInviteeStatistics">
                     Invitee statistics
                 </button>
             </h2>
@@ -126,15 +126,21 @@
                     <div class="row g-4">
                         <div class="col-12 col-xl-6">
                             <h3 class="h6 text-center">Invitee counts by status</h3>
-                            <div style="height: 280px"><canvas id="inviteeCountsChart" aria-label="Invitee group and people counts by status"></canvas></div>
+                            <div style="height: 280px">
+                                <canvas id="inviteeCountsChart" aria-label="Invitee group and people counts by status"></canvas>
+                            </div>
                         </div>
                         <div class="col-12 col-xl-3">
                             <h3 class="h6 text-center">People by status</h3>
-                            <div style="height: 280px"><canvas id="inviteeStatusChart" aria-label="Percentage distribution of people by status"></canvas></div>
+                            <div style="height: 280px">
+                                <canvas id="inviteeStatusChart" aria-label="Percentage distribution of people by status"></canvas>
+                            </div>
                         </div>
                         <div class="col-12 col-xl-3">
                             <h3 class="h6 text-center">Email delivery status</h3>
-                            <div style="height: 280px"><canvas id="inviteeEmailStatusChart" aria-label="Percentage distribution of save-the-date emails sent, invitations sent, and invitees with no emails sent"></canvas></div>
+                            <div style="height: 280px">
+                                <canvas id="inviteeEmailStatusChart" aria-label="Percentage distribution of save-the-date emails sent, invitations sent, and invitees with no emails sent"></canvas>
+                            </div>
                         </div>
                     </div>
                     <div id="inviteeCostStatistics" class="mt-4 d-none">
@@ -142,7 +148,9 @@
                             <h3 class="h6 mb-0">Total event costs</h3>
                             <span id="inviteeTotalCost" class="fw-semibold" aria-live="polite">Total: —</span>
                         </div>
-                        <div style="height: 200px"><canvas id="inviteeCostChart" aria-label="Total event costs, split into attending-person cost and individual additional costs"></canvas></div>
+                        <div style="height: 200px">
+                            <canvas id="inviteeCostChart" aria-label="Total event costs, split into attending-person cost and individual additional costs"></canvas>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -289,7 +297,6 @@
                                 @if (invitee.InvitationEmailSent.HasValue)
                                 {
                                     <span class="text-success">@invitee.InvitationEmailSent.Value.ToString("g")</span>
-
                                 }
                                 else if (invitee.ScheduledFor != null)
                                 {
