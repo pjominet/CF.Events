@@ -1,6 +1,7 @@
 ﻿using CF.Events.Web.Data;
 using CF.Events.Web.Infrastructure.Extensions;
 using CF.Events.Web.Models;
+using CF.Events.Web.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.StaticFiles;
@@ -12,7 +13,8 @@ namespace CF.Events.Web.Controllers;
 [Route("events")]
 public class EventController(
     EventsDbContext db,
-    IWebHostEnvironment env) : Controller
+    IWebHostEnvironment env,
+    IEventInviteeStatisticsService inviteeStatisticsService) : Controller
 {
     [HttpGet("{eventId:int}/{userId}/asset")]
     public async Task<IActionResult> GetEventAsset([FromRoute] int eventId, [FromRoute] string userId, [FromQuery] string type)
@@ -77,27 +79,8 @@ public class EventController(
     [Authorize(Roles = Roles.Admin)]
     public async Task<IActionResult> GetInviteeStatistics([FromRoute] int eventId)
     {
-        var @event = await db.Events
-            .Include(e => e.AdditionalCosts)
-            .FirstOrDefaultAsync(e => e.Id == eventId);
-
-        if (@event is null)
-            return NotFound();
-
-        var invitees = await db.EventUsers
-            .Where(eu => eu.EventId == eventId)
-            .Include(eu => eu.User)
-            .ThenInclude(user => user.GuestGroup)
-            .Include(eu => eu.Rsvp)
-            .ThenInclude(rsvp => rsvp!.ParticipantsAttendance)
-            .ToListAsync();
-
-        return Json(EventInviteeStatistics.Create(
-            eventId,
-            invitees,
-            @event.PricePerHead,
-            @event.AdditionalCosts,
-            @event.ShowPricingInStatistics));
+        var statistics = await inviteeStatisticsService.GetStatisticsAsync(eventId);
+        return statistics is null ? NotFound() : Json(statistics);
     }
 
     [HttpGet("{eventId:int}/accommodation")]

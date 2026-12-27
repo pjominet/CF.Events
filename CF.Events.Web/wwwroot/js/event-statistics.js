@@ -8,6 +8,7 @@
     let countsChart;
     let statusChart;
     let emailChart;
+    let attendanceByDayChart;
     let costChart;
     const amountFormatter = new Intl.NumberFormat(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
 
@@ -46,6 +47,7 @@
         countsChart?.destroy();
         statusChart?.destroy();
         emailChart?.destroy();
+        attendanceByDayChart?.destroy();
         costChart?.destroy();
 
         countsChart = new Chart(document.getElementById('inviteeCountsChart'), {
@@ -53,11 +55,11 @@
             data: {
                 labels: statusLabels,
                 datasets: [{
-                    label: 'Guest groups count',
+                    label: 'Guest groups',
                     data: groupSegments,
                     backgroundColor: groupColors
                 }, {
-                    label: 'Max. individual people',
+                    label: 'Individual people',
                     data: additionalPeople,
                     backgroundColor: statusColors
                 }]
@@ -83,10 +85,10 @@
                                     const groupCount = groupCounts[index];
                                     const peopleCount = peopleCounts[index];
                                     const capNote = groupCount > peopleCount ? ` (shown as ${peopleCount}, capped to people count)` : '';
-                                    return `Invitee groups: ${groupCount}; people: ${peopleCount}${capNote}`;
+                                    return `Invitee groups: ${groupCount}; ${capNote}`;
                                 }
 
-                                return `People: ${peopleCounts[index]} (${additionalPeople[index]} beyond groups)`;
+                                return `People: ${peopleCounts[index]}`;
                             }
                         }
                     }
@@ -99,7 +101,7 @@
         statusChart = new Chart(document.getElementById('inviteeStatusChart'), {
             type: 'doughnut',
             data: {
-                labels: statusLabels.map((label, index) => `${label} (${percentageValues[index]}%)`),
+                labels: statusLabels.map((label, index) => `${label} (${peopleCounts[index]}, ${percentageValues[index]}%)`),
                 datasets: [{
                     data: [people.pending, people.attending, people.declined],
                     backgroundColor: statusColors
@@ -112,7 +114,7 @@
                     legend: {position: 'bottom'},
                     tooltip: {
                         callbacks: {
-                            label: context => `${statusLabels[context.dataIndex]}: ${context.raw} (${percentageValues[context.dataIndex]}%)`
+                            label: context => `${statusLabels[context.dataIndex]} (${context.raw}, ${percentageValues[context.dataIndex]}%)`
                         }
                     }
                 }
@@ -140,6 +142,38 @@
                     tooltip: {
                         callbacks: {
                             label: context => `${emailLabels[context.dataIndex]}: ${context.raw} (${emailPercentages[context.dataIndex]}%)`
+                        }
+                    }
+                }
+            }
+        });
+
+        const attendanceByDay = statistics.attendanceByDay;
+        const dayLabels = attendanceByDay.map(day => `Day ${day.day}`);
+        const dayAttendees = attendanceByDay.map(day => day.attendees);
+        attendanceByDayChart = new Chart(document.getElementById('inviteeAttendanceByDayChart'), {
+            type: 'bar',
+            data: {
+                labels: dayLabels.map((label, index) => `${label} (${dayAttendees[index]})`),
+                datasets: [{
+                    data: dayAttendees,
+                    backgroundColor: '#0d6efd'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {precision: 0, stepSize: 1}
+                    }
+                },
+                plugins: {
+                    legend: {display: false},
+                    tooltip: {
+                        callbacks: {
+                            label: context => `${dayLabels[context.dataIndex]}: ${context.raw} people`
                         }
                     }
                 }

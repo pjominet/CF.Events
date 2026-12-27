@@ -75,8 +75,6 @@ public class EventInviteesModel(EventsDbContext db) : PageModel
                                 break;
                             }
                             case AttendanceStatus.Declined:
-                                respondedCount = user.GuestGroup?.MaxPeople ?? 1;
-                                break;
                             case AttendanceStatus.Pending:
                                 respondedCount = 0;
                                 break;
@@ -97,10 +95,10 @@ public class EventInviteesModel(EventsDbContext db) : PageModel
                         iu.SaveTheDateSent,
                         iu.ScheduledFor,
                         iu.InvitationPriority,
-                        (ushort)respondedCount,
+                        respondedCount > 0 ? $"{respondedCount}/{user.GuestGroup!.MaxPeople}" : string.Empty,
                         iu.Notes);
                 })
-                .OrderBy(i => i.DisplayName)
+                .OrderBy(i => i.DisplayName, StringComparer.OrdinalIgnoreCase)
         ];
 
         AvailableUsers = await (from u in db.Users
@@ -123,7 +121,7 @@ public class EventInviteesModel(EventsDbContext db) : PageModel
         return list;
     }
 
-    public record InviteeRow(string UserId, string DisplayName, string GuestGroup, string Email, string? AssignedAccommodationCode, AttendanceStatus Status, DateTime? InvitationEmailSent, DateTime? SaveTheDateSent, DateTime? ScheduledFor, ushort InvitationPriority = 1, ushort RespondedCount = 0, string? Notes = null);
+    public record InviteeRow(string UserId, string DisplayName, string GuestGroup, string Email, string? AssignedAccommodationCode, AttendanceStatus Status, DateTime? InvitationEmailSent, DateTime? SaveTheDateSent, DateTime? ScheduledFor, ushort InvitationPriority = 1, string RespondedCount = "", string? Notes = null);
 }
 
 public enum AttendanceStatus
