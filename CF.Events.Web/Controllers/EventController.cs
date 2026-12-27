@@ -94,6 +94,7 @@ public class EventController(
 
         return Json(EventInviteeStatistics.Create(
             eventId,
+            @event.EventDuration,
             invitees,
             @event.PricePerHead,
             @event.AdditionalCosts,

@@ -100,7 +100,7 @@ public class EventInviteesModel(EventsDbContext db) : PageModel
                         (ushort)respondedCount,
                         iu.Notes);
                 })
-                .OrderBy(i => i.DisplayName)
+                .OrderBy(i => i.DisplayName, StringComparer.OrdinalIgnoreCase)
         ];
 
         AvailableUsers = await (from u in db.Users
