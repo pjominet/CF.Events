@@ -55,11 +55,11 @@
             data: {
                 labels: statusLabels,
                 datasets: [{
-                    label: 'Guest groups count',
+                    label: 'Guest groups',
                     data: groupSegments,
                     backgroundColor: groupColors
                 }, {
-                    label: 'Max. individual people',
+                    label: 'Individual people',
                     data: additionalPeople,
                     backgroundColor: statusColors
                 }]
@@ -85,10 +85,10 @@
                                     const groupCount = groupCounts[index];
                                     const peopleCount = peopleCounts[index];
                                     const capNote = groupCount > peopleCount ? ` (shown as ${peopleCount}, capped to people count)` : '';
-                                    return `Invitee groups: ${groupCount}; people: ${peopleCount}${capNote}`;
+                                    return `Invitee groups: ${groupCount}; ${capNote}`;
                                 }
 
-                                return `People: ${peopleCounts[index]} (${additionalPeople[index]} beyond groups)`;
+                                return `People: ${peopleCounts[index]}`;
                             }
                         }
                     }

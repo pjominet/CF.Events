@@ -125,13 +125,16 @@
                     <div id="inviteeStatisticsError" class="alert alert-danger d-none" role="alert"></div>
                     <div class="row g-4">
                         <div class="col-12 col-md-6 col-xl-3">
-                            <h3 class="h6 text-center">People by status</h3>
+                            <h3 class="h6 text-center">Event Participation</h3>
                             <div style="height: 280px">
                                 <canvas id="inviteeStatusChart" aria-label="Percentage distribution of people by status"></canvas>
                             </div>
+                            <p class="small text-muted text-center mb-0">
+                                <i>Showing individual people counts, not guest groups.</i>
+                            </p>
                         </div>
                         <div class="col-12 col-md-6 col-xl-3">
-                            <h3 class="h6 text-center">Invitee counts by status</h3>
+                            <h3 class="h6 text-center">Guest Group Breakdown</h3>
                             <div style="height: 280px">
                                 <canvas id="inviteeCountsChart" aria-label="Invitee group and people counts by status"></canvas>
                             </div>
@@ -142,12 +145,11 @@
                                 <canvas id="inviteeAttendanceByDayChart" aria-label="Count of attending people for each event day"></canvas>
                             </div>
                             <p class="small text-muted text-center mb-0">
-                                A person attending multiple days appears in each day's count.
-                                <span id="inviteeAttendanceByDaySummary" aria-live="polite"></span>
+                                <i>A person attending multiple days appears in each day's count.</i>
                             </p>
                         </div>
                         <div class="col-12 col-md-6 col-xl-3">
-                            <h3 class="h6 text-center">Email delivery status</h3>
+                            <h3 class="h6 text-center">Email delivery</h3>
                             <div style="height: 280px">
                                 <canvas id="inviteeEmailStatusChart" aria-label="Percentage distribution of save-the-date emails sent, invitations sent, and invitees with no emails sent"></canvas>
                             </div>
@@ -261,7 +263,7 @@
                     <tbody>
                     @foreach (var invitee in Model.Invitees)
                     {
-                        <tr data-status="@invitee.Status.ToString().ToLower()"
+                        <tr data-status="@invitee.Status.ToString().ToLowerInvariant()"
                             data-priority="@invitee.InvitationPriority"
                             data-user-id="@invitee.UserId"
                             data-notes="@(invitee.Notes ?? string.Empty)"
@@ -333,7 +335,7 @@
                                     };
                                 }
                                 <span class="badge @badge">
-                                    @invitee.Status.ToString()@(invitee.Status is AttendanceStatus.Attending or AttendanceStatus.Declined ? $" ({invitee.RespondedCount})" : "")
+                                    @invitee.Status.ToString()@(invitee.Status is AttendanceStatus.Attending ? $" ({invitee.RespondedCount})" : "")
                                 </span>
                             </td>
                             <td class="text-end">

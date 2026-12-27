@@ -1,11 +1,14 @@
+using CF.Events.Web.Data;
 using CF.Events.Web.Models;
+using CF.Events.Web.Services;
+using Microsoft.EntityFrameworkCore;
 
 namespace CF.Events.UnitTests;
 
 public class EventInviteeStatisticsTests
 {
     [Fact]
-    public void Create_ShouldCountEachParticipantOncePerSelectedDay()
+    public void CalculateStatistics_ShouldCountEachParticipantOncePerSelectedDay()
     {
         var invitee = CreateInvitee(1, "attendee", CreateRsvp("attendee", 1, true, DateTime.UtcNow, [1, 2, 2], [2], [3]), 3);
 
@@ -23,7 +26,7 @@ public class EventInviteeStatisticsTests
     }
 
     [Fact]
-    public void Create_ShouldOnlyIncludeSubmittedAttendingRsvpsForRequestedEvent()
+    public void CalculateStatistics_ShouldOnlyIncludeSubmittedAttendingRsvpsForRequestedEvent()
     {
         var invitees = new[]
         {
@@ -47,7 +50,7 @@ public class EventInviteeStatisticsTests
     }
 
     [Fact]
-    public void Create_ShouldApplyGuestGroupCapacityToDayCounts()
+    public void CalculateStatistics_ShouldApplyGuestGroupCapacityToDayCounts()
     {
         var invitee = CreateInvitee(1, "group", CreateRsvp("group", 1, true, DateTime.UtcNow, [1], [2], [2]), 2);
 
@@ -58,7 +61,7 @@ public class EventInviteeStatisticsTests
     }
 
     [Fact]
-    public void Create_ShouldReportAttendeesWithoutAnyValidDay()
+    public void CalculateStatistics_ShouldReportAttendeesWithoutAnyValidDay()
     {
         var invitees = new[]
         {
@@ -75,7 +78,7 @@ public class EventInviteeStatisticsTests
     }
 
     [Fact]
-    public void Create_ShouldIncludeZeroCountDaysWhenThereAreNoAttendees()
+    public void CalculateStatistics_ShouldIncludeZeroCountDaysWhenThereAreNoAttendees()
     {
         var statistics = CreateStatistics([], eventDuration: 2);
 
@@ -87,10 +90,64 @@ public class EventInviteeStatisticsTests
             ],
             statistics.AttendanceByDay);
         Assert.Equal(0, statistics.AttendeesWithoutValidDay);
+        Assert.Null(statistics.CostBreakdown);
+    }
+
+    [Fact]
+    public void CalculateStatistics_ShouldCountEmailStatusesAndIncludeOrderedCostBreakdownWhenEnabled()
+    {
+        var eventInfo = CreateEvent();
+        eventInfo.PricePerHead = 15.5m;
+        eventInfo.ShowPricingInStatistics = true;
+        eventInfo.AdditionalCosts =
+        [
+            new EventAdditionalCost { Id = 3, EventId = 1, Label = "Second", Amount = 4m, SortOrder = 1 },
+            new EventAdditionalCost { Id = 2, EventId = 1, Label = "First", Amount = 7m, SortOrder = 1 }
+        ];
+        var attending = CreateInvitee(1, "attending", CreateRsvp("attending", 1, true, DateTime.UtcNow, [1]), 2);
+        attending.InviteEmailSent = DateTime.UtcNow;
+        attending.SaveTheDateEmailSent = DateTime.UtcNow;
+        var saveDateSent = CreateInvitee(1, "save-date", capacity: 1);
+        saveDateSent.SaveTheDateEmailSent = DateTime.UtcNow;
+        var noEmailsSent = CreateInvitee(1, "no-emails", CreateRsvp("no-emails", 1, false, DateTime.UtcNow));
+
+        var statistics = EventInviteeStatisticsService.CalculateStatistics(eventInfo, [attending, saveDateSent, noEmailsSent]);
+
+        Assert.Equal(new InviteeEmailStatusCounts(1, 1, 1), statistics.EmailStatuses);
+        var costBreakdown = Assert.IsType<InviteeCostBreakdown>(statistics.CostBreakdown);
+        Assert.Equal(15.5m, costBreakdown.PricePerHead);
+        Assert.Equal(1, costBreakdown.AttendingPeople);
+        Assert.Equal(15.5m, costBreakdown.AttendeeHeadCost);
+        Assert.Equal(26.5m, costBreakdown.Total);
+        Assert.Equal(
+            [new InviteeAdditionalCost("First", 7m), new InviteeAdditionalCost("Second", 4m)],
+            costBreakdown.AdditionalCosts);
+    }
+
+    [Fact]
+    public void CalculateStatistics_ShouldOmitCostBreakdownWhenPricingIsDisabled()
+    {
+        var eventInfo = CreateEvent();
+        eventInfo.PricePerHead = 20m;
+
+        var statistics = EventInviteeStatisticsService.CalculateStatistics(eventInfo, []);
+
+        Assert.Null(statistics.CostBreakdown);
     }
 
     private static EventInviteeStatistics CreateStatistics(IEnumerable<EventUser> invitees, int eventId = 1, int eventDuration = 3) =>
-        EventInviteeStatistics.Create(eventId, eventDuration, invitees, 0, [], false);
+        EventInviteeStatisticsService.CalculateStatistics(CreateEvent(eventId, eventDuration), invitees);
+
+    private static Event CreateEvent(int eventId = 1, int eventDuration = 3)
+    {
+        var startDate = new DateTime(2025, 1, 1);
+        return new Event
+        {
+            Id = eventId,
+            StartDate = startDate,
+            EndDate = startDate.AddDays(eventDuration - 1)
+        };
+    }
 
     private static EventUser CreateInvitee(int eventId, string userId, Rsvp? rsvp = null, int capacity = 1) => new()
     {
