@@ -9,6 +9,8 @@
     const submitBtn = document.querySelector(".btn-submit");
     const cancelLink = document.getElementById("cancelLink");
 
+    let isFullParticipants = false;
+
     // Shared functions
     window.rsvpShared = {
         initParticipantManagement: function (container = document, addBtnId = "add-participant", participantContainerId = "participant-container") {
@@ -23,7 +25,10 @@
                 const maxParticipants = parseInt(participantContainer.getAttribute("data-max-participants")) || 2;
                 const currentParticipants = participantContainer.querySelectorAll(".participant-row").length;
 
-                if (currentParticipants >= maxParticipants) return;
+                if (currentParticipants >= maxParticipants) {
+                    isFullParticipants = true;
+                    return;
+                }
 
                 const index = currentParticipants;
                 const row = document.createElement("div");
@@ -260,6 +265,17 @@
 
     // Step 1 = Attendance, Step 2 = Participants, steps 2-5 = stepper steps 1-4
     let currentStep = 1;
+    let attendanceScheduleTouched = false;
+    let preparingParticipantSelections = false;
+    let nextPending = false;
+
+    document.querySelectorAll("#step-3 .day-checkbox, #step-3 .participant-day-select").forEach(input => {
+        input.addEventListener("change", () => {
+            if (currentStep === 3 && !preparingParticipantSelections) {
+                attendanceScheduleTouched = true;
+            }
+        });
+    });
 
     function showStep(stepNumber) {
         // Show the correct form-step div
@@ -301,7 +317,12 @@
 
         // Prepare participants for subsequent steps
         if (stepNumber >= 3) {
-            window.rsvpShared.updateParticipantSelections();
+            preparingParticipantSelections = true;
+            try {
+                window.rsvpShared.updateParticipantSelections();
+            } finally {
+                preparingParticipantSelections = false;
+            }
         }
 
         currentStep = stepNumber;
@@ -313,21 +334,53 @@
     });
 
     // Handle "Next" button clicks
-    nextBtn.addEventListener("click", () => {
-        const isAttending = document.querySelector('input[name="NewRsvp.Attending"]:checked')?.value === "true";
+    nextBtn.addEventListener("click", async () => {
+        if (nextPending) return;
+        nextPending = true;
 
-        if (currentStep === 1) {
-            if (isAttending) {
-                showStep(2);
-            } else {
+        try {
+            const isAttending = document.querySelector('input[name="NewRsvp.Attending"]:checked')?.value === "true";
+
+            if (currentStep === 1) {
+                if (isAttending) {
+                    showStep(2);
+                } else {
+                    showStep(5);
+                }
+            } else if (currentStep === 2) {
+                const addParticipantBtn = document.getElementById("add-participant");
+                if (!isFullParticipants || addParticipantBtn && !addParticipantBtn.classList.contains("d-none")) {
+                    const confirmed = await window.customConfirm(
+                        "There are still participant slots available. Have you added everyone who should be included?",
+                        {
+                            title: "Confirm Participants",
+                            confirmText: "Continue",
+                            cancelText: "Review Participants",
+                            confirmClass: "btn-primary"
+                        }
+                    );
+                    if (!confirmed) return;
+                }
+                showStep(3);
+            } else if (currentStep === 3) {
+                if (!attendanceScheduleTouched) {
+                    const confirmed = await window.customConfirm(
+                        "Have you assigned all participants to every day they will attend?",
+                        {
+                            title: "Confirm Attendance",
+                            confirmText: "Continue",
+                            cancelText: "Review Attendance",
+                            confirmClass: "btn-primary"
+                        }
+                    );
+                    if (!confirmed) return;
+                }
+                showStep(4);
+            } else if (currentStep === 4) {
                 showStep(5);
             }
-        } else if (currentStep === 2) {
-            showStep(3);
-        } else if (currentStep === 3) {
-            showStep(4);
-        } else if (currentStep === 4) {
-            showStep(5);
+        } finally {
+            nextPending = false;
         }
     });
 

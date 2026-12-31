@@ -209,7 +209,7 @@
         });
     }
 
-    function initMultiSelects(container = document) {
+    function initMultiSelects(container = document | Element) {
         container.querySelectorAll("select.tom-select").forEach(function (select) {
             if (select.tomselect) return;
 
@@ -247,7 +247,7 @@
     }
     window.initMultiSelects = initMultiSelects;
 
-    function initTagSelects(container = document) {
+    function initTagSelects(container = document | Element) {
         container.querySelectorAll("input.tag-select").forEach(function (el) {
             if (el.tomselect) return;
             if (el.disabled) return;
